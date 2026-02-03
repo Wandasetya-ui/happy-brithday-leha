@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: 'Arial', sans-serif;
+        }
+
+        #message-container {
+            position: absolute;
+            top: 57%; /* Posisi teks diturunkan agar pas di tengah hati */
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            color: white;
+            text-align: center;
+            opacity: 0;
+            transition: all 1s ease-out;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .show-text {
+            opacity: 1 !important;
+            transform: translate(-50%, -50%) scale(1) !important;
+        }
+
+        h1 { font-size: 0.4rem; margin-bottom: 1px; font-weight: normal; }
+        
+        .timer { 
+            font-size: 1rem; 
+            font-weight: bold; 
+            margin: 10px 0; 
+            font-family: monospace;
+        }
+        
+        .timer span { display: inline-block; min-width: 8px; }
+
+        p { font-size: 0.7rem; line-height: 1; max-width: 200px; margin: 0 auto; }
+        
+        .footer { margin-top: 10px; font-weight: bold; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+    <audio id="mySong" loop>
+        <source src="musik.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="message-container">
+        <h1>B'day beautiful gurl ♡</h1>
+        <div class="timer">
+            <span id="days">0</span> <small>days</small> 
+            <span id="hours">00</span> <small>h</small> 
+            <span id="minutes">00</span> <small>m</small> 
+            <span id="seconds">00</span> <small>s</small>
+        </div>
+        <p>So glad to be one of the ppl who gets to say this to u! Love u always forever and ever!!</p>
+        <div class="footer">Happy Birthday ♡<br><small>- Lehaa💕</small></div>
+    </div>
+
+    <script>
+        let heartPoints = [];
+        let index = 0;
+        let fireworks = [];
+        let heartComplete = false;
+        let startTime = 0;
+
+        // TANGGAL LAHIR: 06 September 2003
+        const birthDate = new Date(2003, 2, 4, 0, 0, 0); 
+
+        function setup() {
+            createCanvas(windowWidth, windowHeight);
+            angleMode(DEGREES);
+            
+            let r = 10; // Ukuran hati kecil
+            for (let a = 180; a > -180; a -= 1.5) {
+                let x = r * 16 * pow(sin(a), 3);
+                let y = -r * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a));
+                heartPoints.push(createVector(x, y));
+            }
+        }
+
+        function draw() {
+            background(0, 12);
+            translate(width / 2, height / 2);
+
+            // Gambar Hati melingkar
+            noFill();
+            for (let i = 0; i < index; i++) {
+                stroke(255, 105, 180); 
+                strokeWeight(3);
+                point(heartPoints[i].x, heartPoints[i].y);
+            }
+
+            if (index < heartPoints.length) {
+                index += 2; 
+            } else if (!heartComplete) {
+                heartComplete = true;
+                startTime = millis();
+            }
+
+            // Munculkan Teks & Musik (Delay 3 detik setelah hati jadi)
+            if (heartComplete && millis() - startTime > 3000) {
+                document.getElementById('message-container').classList.add('show-text');
+                updateTimer();
+            }
+
+            // Animasi Petasan warna-warni
+            if (random(1) < 0.05) fireworks.push(new Firework());
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                fireworks[i].update();
+                fireworks[i].show();
+                if (fireworks[i].done()) fireworks.splice(i, 1);
+            }
+        }
+
+        function updateTimer() {
+            const now = new Date();
+            const diff = now - birthDate;
+            const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((diff % (1000 * 60)) / 1000);
+
+            document.getElementById('days').innerText = d;
+            document.getElementById('hours').innerText = h.toString().padStart(2, '0');
+            document.getElementById('minutes').innerText = m.toString().padStart(2, '0');
+            document.getElementById('seconds').innerText = s.toString().padStart(2, '0');
+        }
+
+        setInterval(updateTimer, 1000);
+
+        // Fungsi Musik (Harus ada interaksi klik dulu di browser)
+        function playMusic() {
+            let song = document.getElementById('mySong');
+            song.play().catch(e => console.log("Klik layar untuk putar musik"));
+        }
+
+        document.addEventListener('click', () => {
+            playMusic();
+        }, { once: true });
+
+        // Class untuk Petasan
+        class Firework {
+            constructor() {
+                this.x = random(-width/2, width/2);
+                this.y = random(-height/2, height/2);
+                this.particles = [];
+                this.color = color(random(255), random(255), random(255));
+                for (let i = 0; i < 15; i++) this.particles.push(new Particle(this.x, this.y, this.color));
+            }
+            update() { for (let p of this.particles) p.update(); }
+            show() { for (let p of this.particles) p.show(); }
+            done() { return this.particles.length > 0 && this.particles[0].alpha <= 0; }
+        }
+
+        class Particle {
+            constructor(x, y, col) {
+                this.pos = createVector(x, y);
+                this.vel = p5.Vector.random2D().mult(random(1, 4));
+                this.acc = createVector(0, 0.05);
+                this.alpha = 255;
+                this.color = col;
+            }
+            update() { this.vel.add(this.acc); this.pos.add(this.vel); this.alpha -= 5; }
+            show() {
+                stroke(red(this.color), green(this.color), blue(this.color), this.alpha);
+                strokeWeight(2);
+                point(this.pos.x, this.pos.y);
+            }
+        }
+
+        function windowResized() { resizeCanvas(windowWidth, windowHeight); }
+    </script>
+</body>
+</html>
